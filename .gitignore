@@ -6,3 +6,9 @@ coverage/
 *.log
 .env*
 !.env.example
+*.local
+*.pem
+*.key
+id_rsa*
+.vscode/
+.idea/
