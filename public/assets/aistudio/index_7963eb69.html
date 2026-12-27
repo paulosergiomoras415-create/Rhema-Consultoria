@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catálogo de Prestadores de Serviços</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .print-card { break-inside: avoid; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Cabeçalho -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div id="brandLogoContainer" class="w-12 h-12 rounded-xl bg-sky-100 border border-sky-200 flex items-center justify-center overflow-hidden shrink-0">
+          <img id="brandLogoImg" src="" alt="Logo" class="w-full h-full object-cover hidden">
+          <span id="brandLogoFallback" class="text-sky-700 font-bold text-lg">RC</span>
+        </div>
+        <div>
+          <h1 id="brandNameDisplay" class="text-lg sm:text-xl font-bold text-slate-800 leading-tight">Rhema Consultoria</h1>
+          <p id="brandSubtitleDisplay" class="text-xs sm:text-sm text-slate-500">Catálogo de Prestadores de Serviços</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 no-print">
+        <!-- Botão de Seleção (Modo Cliente) -->
+        <button id="openCartBtn" onclick="toggleCartModal(true)" class="relative bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg transition flex items-center gap-2 shadow-sm">
+          <span>Selecionados</span>
+          <span id="cartCountBadge" class="bg-white text-sky-700 text-xs font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+
+        <!-- Botão Área Restrita (Admin) -->
+        <button id="adminLoginBtn" onclick="openAdminLoginModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-3.5 py-2 rounded-lg border border-slate-200 transition">
+          Área Restrita
+        </button>
+
+        <!-- Botão Bloquear Admin (visível apenas quando logado) -->
+        <button id="adminLogoutBtn" onclick="logoutAdmin()" class="hidden bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-medium px-3.5 py-2 rounded-lg border border-rose-200 transition">
+          Sair / Bloquear Admin
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+
+    <!-- Painel do Administrador (Oculto para clientes) -->
+    <section id="adminPanel" class="hidden mb-8 bg-white rounded-2xl border border-sky-200 shadow-sm overflow-hidden no-print">
+      <div class="bg-sky-50 border-b border-sky-100 px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <h2 class="font-semibold text-sky-900">Painel do Administrador</h2>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="switchAdminTab('profissionais')" id="tabBtnProf" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-sky-600 text-white">Cadastrar / Gerenciar</button>
+          <button onclick="switchAdminTab('marca')" id="tabBtnMarca" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">Marca, Logo & Senha</button>
+          <button onclick="exportCSV()" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white">Exportar CSV (Drive)</button>
+          <button onclick="window.print()" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-slate-700 hover:bg-slate-800 text-white">Imprimir / PDF</button>
+        </div>
+      </div>
+
+      <!-- Aba 1: Cadastro de Profissional -->
+      <div id="adminTabProfissionais" class="p-5">
+        <h3 id="formTitle" class="text-base font-semibold text-slate-800 mb-4">Adicionar Novo Profissional</h3>
+        <form id="professionalForm" onsubmit="saveProfessional(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <input type="hidden" id="profId">
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Nome Completo *</label>
+            <input type="text" id="profName" required placeholder="Ex: João Silva" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Categoria / Área *</label>
+            <input type="text" id="profCategory" required placeholder="Ex: Eletricista, TI, RH..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">WhatsApp / Telefone *</label>
+            <input type="text" id="profPhone" required placeholder="Ex: (21) 99999-9999" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Bairro *</label>
+            <input type="text" id="profNeighborhood" required placeholder="Ex: Centro" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Cidade *</label>
+            <input type="text" id="profCity" required placeholder="Ex: Cachoeiras de Macacu" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Estado (UF) *</label>
+            <input type="text" id="profState" required maxlength="2" placeholder="Ex: RJ" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg uppercase focus:outline-none focus:ring-2 focus:ring-sky-500">
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Disponibilidade</label>
+            <select id="profAvailability" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="Disponível">Disponível</option>
+              <option value="Sob Consulta">Sob Consulta</option>
+              <option value="Indisponível">Indisponível</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Foto do Profissional (Opcional - Upload)</label>
+            <input type="file" id="profPhotoInput" accept="image/*" class="w-full text-sm text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100">
+          </div>
+
+          <div class="md:col-span-3">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Descrição dos Serviços / Especialidades *</label>
+            <textarea id="profDesc" required rows="2" placeholder="Descreva os principais serviços prestados..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+          </div>
+
+          <div class="md:col-span-3 flex items-center gap-3">
+            <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition shadow-sm">
+              Salvar Profissional
+            </button>
+            <button type="button" onclick="resetForm()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-4 py-2 rounded-lg transition">
+              Limpar
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Aba 2: Marca, Logo & Senha -->
+      <div id="adminTabMarca" class="p-5 hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <form onsubmit="saveBrandSettings(event)" class="space-y-4">
+            <h3 class="text-base font-semibold text-slate-800">Configurações da Marca</h3>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nome da Empresa / Catálogo</label>
+              <input type="text" id="settingBrandName" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Subtítulo</label>
+              <input type="text" id="settingBrandSubtitle" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">WhatsApp Principal (para receber pedidos)</label>
+              <input type="text" id="settingMainWhatsapp" placeholder="Ex: 5521999992267" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Enviar Nova Logo</label>
+              <input type="file" id="settingLogoInput" accept="image/*" class="w-full text-sm text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100">
+            </div>
+            <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition">
+              Salvar Marca e Logo
+            </button>
+          </form>
+
+          <form onsubmit="changeAdminPassword(event)" class="space-y-4 border-t md:border-t-0 md:border-l border-slate-200 pt-4 md:pt-0 md:pl-6">
+            <h3 class="text-base font-semibold text-slate-800">Alterar Senha do Administrador</h3>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nova Senha</label>
+              <input type="password" id="newAdminPass" required minlength="4" placeholder="Mínimo 4 caracteres" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Confirmar Nova Senha</label>
+              <input type="password" id="confirmAdminPass" required minlength="4" placeholder="Repita a senha" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+            </div>
+            <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium px-5 py-2 rounded-lg transition">
+              Atualizar Senha
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filtros e Busca (Visível para Clientes) -->
+    <section class="mb-6 bg-white p-4 rounded-xl border border-slate-200 shadow-sm no-print">
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input type="text" id="searchInput" oninput="renderProfessionals()" placeholder="Buscar por nome, serviço ou bairro..." class="flex-1 px-4 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
+        <select id="categoryFilter" onchange="renderProfessionals()" class="sm:w-56 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 bg-white">
+          <option value="">Todas as Categorias</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Grade de Profissionais -->
+    <section id="professionalsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <!-- Renderizado via JavaScript -->
+    </section>
+
+    <div id="emptyState" class="hidden text-center py-12 bg-white rounded-xl border border-slate-200 mt-4">
+      <p class="text-slate-500 text-sm">Nenhum profissional encontrado com os filtros atuais.</p>
+    </div>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-10 text-center text-xs text-slate-500">
+    <p>&copy; <span id="currentYear"></span> <span id="footerBrandName">Rhema Consultoria</span> — Todos os direitos reservados.</p>
+  </footer>
+
+  <!-- Modal: Login Admin -->
+  <div id="adminLoginModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
+      <h3 class="text-lg font-bold text-slate-800 mb-1">Acesso Restrito</h3>
+      <p class="text-xs text-slate-500 mb-4">Digite a senha de administrador para gerenciar os profissionais. (Senha inicial: <b>admin123</b>)</p>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <input type="password" id="loginPasswordInput" required placeholder="Senha" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
+        <p id="loginErrorMsg" class="text-xs text-rose-600 hidden">Senha incorreta. Tente novamente.</p>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeAdminLoginModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
+          <button type="submit" class="px-4 py-2 text-sm font-medium bg-sky-600 hover:bg-sky-700 text-white rounded-lg">Entrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Selecionados / Enviar WhatsApp -->
+  <div id="cartModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+        <h3 class="text-lg font-bold text-slate-800">Profissionais Selecionados</h3>
+        <button onclick="toggleCartModal(false)" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <div id="cartItemsList" class="space-y-2 overflow-y-auto flex-1 pr-1">
+        <!-- Itens selecionados -->
+      </div>
+      <div class="border-t border-slate-200 pt-4 mt-4 space-y-2">
+        <button onclick="sendCartToWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2.5 rounded-lg transition">
+          Enviar Seleção pelo WhatsApp
+        </button>
+        <button onclick="clearCart()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium py-2 rounded-lg transition">
+          Limpar Lista
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Dados padrão iniciais
+    const DEFAULT_PROFESSIONALS = [
+      {
+        id: '1',
+        name: 'Carlos Eduardo',
+        category: 'Manutenção de TI',
+        phone: '(21) 99999-2267',
+        neighborhood: 'Centro',
+        city: 'Cachoeiras de Macacu',
+        state: 'RJ',
+        availability: 'Disponível',
+        description: 'Formatação completa, upgrade de peças e limpeza interna preventiva de notebooks e computadores.',
+        photo: ''
+      },
+      {
+        id: '2',
+        name: 'Ana Paula Martins',
+        category: 'Consultoria de RH',
+        phone: '(21) 98888-1122',
+        neighborhood: 'Bela Vista',
+        city: 'Cachoeiras de Macacu',
+        state: 'RJ',
+        availability: 'Disponível',
+        description: 'Recrutamento e seleção, treinamento corporativo e estruturação de cargos e salários.',
+        photo: ''
+      },
+      {
+        id: '3',
+        name: 'Marcos Oliveira',
+        category: 'Elétrica Residencial',
+        phone: '(21) 97777-3344',
+        neighborhood: 'Campo do Prado',
+        city: 'Cachoeiras de Macacu',
+        state: 'RJ',
+        availability: 'Sob Consulta',
+        description: 'Instalações elétricas, manutenção de quadros de energia, tomadas e iluminação LED.',
+        photo: ''
+      }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      brandName: 'Rhema Consultoria',
+      brandSubtitle: 'Catálogo de Prestadores de Serviços',
+      mainWhatsapp: '5521999992267',
+      logo: '',
+      adminPassword: 'admin123'
+    };
+
+    let professionals = JSON.parse(localStorage.getItem('catalogo_profissionais')) || DEFAULT_PROFESSIONALS;
+    let settings = JSON.parse(localStorage.getItem('catalogo_settings')) || DEFAULT_SETTINGS;
+    let selectedIds = JSON.parse(localStorage.getItem('catalogo_selected')) || [];
+    let isAdmin = false;
+
+    function saveData() {
+      localStorage.setItem('catalogo_profissionais', JSON.stringify(professionals));
+      localStorage.setItem('catalogo_settings', JSON.stringify(settings));
+      localStorage.setItem('catalogo_selected', JSON.stringify(selectedIds));
+    }
+
+    function applyBrand() {
+      document.getElementById('brandNameDisplay').textContent = settings.brandName;
+      document.getElementById('footerBrandName').textContent = settings.brandName;
+      document.getElementById('brandSubtitleDisplay').textContent = settings.brandSubtitle;
+      document.getElementById('settingBrandName').value = settings.brandName;
+      document.getElementById('settingBrandSubtitle').value = settings.brandSubtitle;
+      document.getElementById('settingMainWhatsapp').value = settings.mainWhatsapp;
+      document.getElementById('currentYear').textContent = new Date().getFullYear();
+
+      const logoImg = document.getElementById('brandLogoImg');
+      const logoFallback = document.getElementById('brandLogoFallback');
+      if (settings.logo) {
+        logoImg.src = settings.logo;
+        logoImg.classList.remove('hidden');
+        logoFallback.classList.add('hidden');
+      } else {
+        logoImg.classList.add('hidden');
+        logoFallback.classList.remove('hidden');
+        const initials = settings.brandName.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+        logoFallback.textContent = initials || 'PS';
+      }
+    }
+
+    function updateCategoryFilter() {
+      const filter = document.getElementById('categoryFilter');
+      const currentVal = filter.value;
+      const categories = [...new Set(professionals.map(p => p.category))].sort();
+      filter.innerHTML = '<option value="">Todas as Categorias</option>';
+      categories.forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        filter.appendChild(opt);
+      });
+      filter.value = currentVal;
+    }
+
+    function renderProfessionals() {
+      const grid = document.getElementById('professionalsGrid');
+      const emptyState = document.getElementById('emptyState');
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const catFilter = document.getElementById('categoryFilter').value;
+
+      const filtered = professionals.filter(p => {
+        const matchesSearch = p.name.toLowerCase().includes(search) ||
+                              p.category.toLowerCase().includes(search) ||
+                              p.description.toLowerCase().includes(search) ||
+                              p.neighborhood.toLowerCase().includes(search) ||
+                              p.city.toLowerCase().includes(search);
+        const matchesCat = !catFilter || p.category === catFilter;
+        return matchesSearch && matchesCat;
+      });
+
+      grid.innerHTML = '';
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      filtered.forEach(p => {
+        const isSelected = selectedIds.includes(p.id);
+        const badgeColor = p.availability === 'Disponível' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                         : p.availability === 'Sob Consulta' ? 'bg-amber-50 text-amber-700 border-amber-200'
+                         : 'bg-rose-50 text-rose-700 border-rose-200';
+
+        const card = document.createElement('div');
+        card.className = 'print-card bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between hover:border-sky-300 transition';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                  ${p.photo ? `<img src="${p.photo}" class="w-full h-full object-cover">` : `<span class="text-slate-500 font-semibold text-sm">${p.name.substring(0,2).toUpperCase()}</span>`}
+                </div>
+                <div>
+                  <h3 class="font-bold text-slate-800 leading-snug">${p.name}</h3>
+                  <span class="text-xs font-medium text-sky-700">${p.category}</span>
+                </div>
+              </div>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full border ${badgeColor} shrink-0">${p.availability}</span>
+            </div>
+            <p class="text-sm text-slate-600 mb-3">${p.description}</p>
+            <div class="text-xs text-slate-500 space-y-1 mb-4">
+              <p><b>Local:</b> ${p.neighborhood} - ${p.city}/${p.state}</p>
+              <p><b>Contato:</b> ${p.phone}</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2 pt-3 border-t border-slate-100 no-print">
+            <button onclick="toggleSelect('${p.id}')" class="w-full text-sm font-medium py-2 rounded-lg transition ${isSelected ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200'}">
+              ${isSelected ? '✓ Selecionado' : '+ Selecionar Profissional'}
+            </button>
+            ${isAdmin ? `
+              <div class="flex gap-2 mt-1">
+                <button onclick="editProfessional('${p.id}')" class="flex-1 text-xs font-medium py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">Editar</button>
+                <button onclick="deleteProfessional('${p.id}')" class="flex-1 text-xs font-medium py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg">Excluir</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      document.getElementById('cartCountBadge').textContent = selectedIds.length;
+    }
+
+    // Admin Auth
+    function openAdminLoginModal() {
+      document.getElementById('loginErrorMsg').classList.add('hidden');
+      document.getElementById('loginPasswordInput').value = '';
+      document.getElementById('adminLoginModal').classList.remove('hidden');
+      document.getElementById('adminLoginModal').classList.add('flex');
+    }
+
+    function closeAdminLoginModal() {
+      document.getElementById('adminLoginModal').classList.add('hidden');
+      document.getElementById('adminLoginModal').classList.remove('flex');
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const input = document.getElementById('loginPasswordInput').value;
+      if (input === settings.adminPassword) {
+        isAdmin = true;
+        closeAdminLoginModal();
+        document.getElementById('adminPanel').classList.remove('hidden');
+        document.getElementById('adminLoginBtn').classList.add('hidden');
+        document.getElementById('adminLogoutBtn').classList.remove('hidden');
+        renderProfessionals();
+      } else {
+        document.getElementById('loginErrorMsg').classList.remove('hidden');
+      }
+    }
+
+    function logoutAdmin() {
+      isAdmin = false;
+      document.getElementById('adminPanel').classList.add('hidden');
+      document.getElementById('adminLoginBtn').classList.remove('hidden');
+      document.getElementById('adminLogoutBtn').classList.add('hidden');
+      resetForm();
+      renderProfessionals();
+    }
+
+    function switchAdminTab(tab) {
+      const pTab = document.getElementById('adminTabProfissionais');
+      const mTab = document.getElementById('adminTabMarca');
+      const pBtn = document.getElementById('tabBtnProf');
+      const mBtn = document.getElementById('tabBtnMarca');
+      if (tab === 'profissionais') {
+        pTab.classList.remove('hidden'); mTab.classList.add('hidden');
+        pBtn.className = 'px-3 py-1.5 text-sm font-medium rounded-lg bg-sky-600 text-white';
+        mBtn.className = 'px-3 py-1.5 text-sm font-medium rounded-lg bg-white text-slate-700 border border-slate-200 hover:bg-slate-50';
+      } else {
+        pTab.classList.add('hidden'); mTab.classList.remove('hidden');
+        mBtn.className = 'px-3 py-1.5 text-sm font-medium rounded-lg bg-sky-600 text-white';
+        pBtn.className = 'px-3 py-1.5 text-sm font-medium rounded-lg bg-white text-slate-700 border border-slate-200 hover:bg-slate-50';
+      }
+    }
+
+    // CRUD
+    function saveProfessional(e) {
+      e.preventDefault();
+      const id = document.getElementById('profId').value;
+      const photoInput = document.getElementById('profPhotoInput');
+
+      const finalizeSave = (photoData) => {
+        const existing = professionals.find(p => p.id === id);
+        const obj = {
+          id: id || Date.now().toString(),
+          name: document.getElementById('profName').value.trim(),
+          category: document.getElementById('profCategory').value.trim(),
+          phone: document.getElementById('profPhone').value.trim(),
+          neighborhood: document.getElementById('profNeighborhood').value.trim(),
+          city: document.getElementById('profCity').value.trim(),
+          state: document.getElementById('profState').value.trim().toUpperCase(),
+          availability: document.getElementById('profAvailability').value,
+          description: document.getElementById('profDesc').value.trim(),
+          photo: photoData !== null ? photoData : (existing ? existing.photo : '')
+        };
+
+        if (id) {
+          professionals = professionals.map(p => p.id === id ? obj : p);
+        } else {
+          professionals.unshift(obj);
+        }
+        saveData();
+        updateCategoryFilter();
+        renderProfessionals();
+        resetForm();
+      };
+
+      if (photoInput.files && photoInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = ev => finalizeSave(ev.target.result);
+        reader.readAsDataURL(photoInput.files[0]);
+      } else {
+        finalizeSave(null);
+      }
+    }
+
+    function editProfessional(id) {
+      const p = professionals.find(x => x.id === id);
+      if (!p) return;
+      switchAdminTab('profissionais');
+      document.getElementById('formTitle').textContent = 'Editar Profissional';
+      document.getElementById('profId').value = p.id;
+      document.getElementById('profName').value = p.name;
+      document.getElementById('profCategory').value = p.category;
+      document.getElementById('profPhone').value = p.phone;
+      document.getElementById('profNeighborhood').value = p.neighborhood;
+      document.getElementById('profCity').value = p.city;
+      document.getElementById('profState').value = p.state;
+      document.getElementById('profAvailability').value = p.availability;
+      document.getElementById('profDesc').value = p.description;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteProfessional(id) {
+      if (!confirm('Tem certeza que deseja excluir este profissional?')) return;
+      professionals = professionals.filter(p => p.id !== id);
+      selectedIds = selectedIds.filter(sid => sid !== id);
+      saveData();
+      updateCategoryFilter();
+      renderProfessionals();
+    }
+
+    function resetForm() {
+      document.getElementById('professionalForm').reset();
+      document.getElementById('profId').value = '';
+      document.getElementById('formTitle').textContent = 'Adicionar Novo Profissional';
+    }
+
+    function saveBrandSettings(e) {
+      e.preventDefault();
+      settings.brandName = document.getElementById('settingBrandName').value.trim() || 'Catálogo';
+      settings.brandSubtitle = document.getElementById('settingBrandSubtitle').value.trim();
+      settings.mainWhatsapp = document.getElementById('settingMainWhatsapp').value.replace(/\D/g, '');
+      const logoInput = document.getElementById('settingLogoInput');
+      if (logoInput.files && logoInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          settings.logo = ev.target.result;
+          saveData(); applyBrand(); alert('Marca e logo atualizadas!');
+        };
+        reader.readAsDataURL(logoInput.files[0]);
+      } else {
+        saveData(); applyBrand(); alert('Configurações salvas!');
+      }
+    }
+
+    function changeAdminPassword(e) {
+      e.preventDefault();
+      const np = document.getElementById('newAdminPass').value;
+      const cp = document.getElementById('confirmAdminPass').value;
+      if (np !== cp) { alert('As senhas não coincidem.'); return; }
+      settings.adminPassword = np;
+      saveData();
+      document.getElementById('newAdminPass').value = '';
+      document.getElementById('confirmAdminPass').value = '';
+      alert('Senha de administrador alterada com sucesso!');
+    }
+
+    // Seleção / Carrinho
+    function toggleSelect(id) {
+      if (selectedIds.includes(id)) {
+        selectedIds = selectedIds.filter(x => x !== id);
+      } else {
+        selectedIds.push(id);
+      }
+      saveData();
+      renderProfessionals();
+    }
+
+    function toggleCartModal(show) {
+      const modal = document.getElementById('cartModal');
+      if (show) {
+        renderCartItems();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function renderCartItems() {
+      const list = document.getElementById('cartItemsList');
+      const items = professionals.filter(p => selectedIds.includes(p.id));
+      if (items.length === 0) {
+        list.innerHTML = '<p class="text-sm text-slate-500 text-center py-4">Nenhum profissional selecionado ainda.</p>';
+        return;
+      }
+      list.innerHTML = items.map(p => `
+        <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg p-3">
+          <div>
+            <p class="text-sm font-semibold text-slate-800">${p.name}</p>
+            <p class="text-xs text-slate-500">${p.category} • ${p.phone}</p>
+          </div>
+          <button onclick="toggleSelect('${p.id}'); renderCartItems();" class="text-rose-500 hover:text-rose-700 text-xs font-medium">Remover</button>
+        </div>
+      `).join('');
+    }
+
+    function clearCart() {
+      selectedIds = [];
+      saveData();
+      renderCartItems();
+      renderProfessionals();
+    }
+
+    function sendCartToWhatsApp() {
+      const items = professionals.filter(p => selectedIds.includes(p.id));
+      if (items.length === 0) { alert('Selecione pelo menos um profissional.'); return; }
+      let msg = `Olá! Tenho interesse nos seguintes profissionais do catálogo *${settings.brandName}*:%0A%0A`;
+      items.forEach((p, idx) => {
+        msg += `${idx + 1}. *${p.name}* (${p.category})%0A   Tel: ${p.phone}%0A   Local: ${p.neighborhood}, ${p.city}/${p.state}%0A%0A`;
+      });
+      const phone = settings.mainWhatsapp || '5521999992267';
+      window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+    }
+
+    // Exportar CSV
+    function exportCSV() {
+      let csv = 'Nome;Categoria;Telefone;Bairro;Cidade;Estado;Disponibilidade;Descricao
+';
+      professionals.forEach(p => {
+        csv += `"${p.name}";"${p.category}";"${p.phone}";"${p.neighborhood}";"${p.city}";"${p.state}";"${p.availability}";"${p.description.replace(/"/g, '""')}"
+`;
+      });
+      const blob = new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'catalogo_profissionais.csv';
+      a.click();
+    }
+
+    // Inicializar
+    applyBrand();
+    updateCategoryFilter();
+    renderProfessionals();
+  </script>
+</body>
+</html>
